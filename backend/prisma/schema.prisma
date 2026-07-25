@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+enum Role {
+  DOCTOR
+  COMPOUNDER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  COMPLETED
+  ABSENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         Role
+  doctorId     String?
+  doctor       User?    @relation("DoctorCompounder", fields: [doctorId], references: [id])
+  compounder   User[]   @relation("DoctorCompounder")
+  createdAt    DateTime @default(now())
+}
+
+model Patient {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  age       Int?
+  gender    Gender?
+  createdAt DateTime @default(now())
+  queues    Queue[]
+}
+
+model Queue {
+  id          String      @id @default(cuid())
+  queueNumber Int
+  patientId   String
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  status      QueueStatus @default(WAITING)
+  queueDate   String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([queueDate, queueNumber])
+}
