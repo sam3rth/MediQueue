@@ -41,6 +41,14 @@ export class QueueGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.emit('queue:completed', entry);
   }
 
+  emitQueueReset() {
+    this.server.emit('queue:reset');
+  }
+
+  emitQueueReordered() {
+    this.server.emit('queue:reordered');
+  }
+
   @SubscribeMessage('ping')
   handlePing(@MessageBody() data: any) {
     return { event: 'pong', data };

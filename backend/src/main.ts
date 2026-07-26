@@ -8,6 +8,29 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 
 async function bootstrap() {
+  // Validate secrets on startup
+  const insecureDefaults = ['default-secret', 'default-refresh-secret'];
+  const jwtSecret = process.env.JWT_SECRET;
+  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET;
+
+  if (!jwtSecret || insecureDefaults.includes(jwtSecret)) {
+    console.error(
+      'FATAL ERROR: JWT_SECRET environment variable is missing or set to an insecure default value ("' +
+        jwtSecret +
+        '"). Please provide a secure custom secret.'
+    );
+    process.exit(1);
+  }
+
+  if (!jwtRefreshSecret || insecureDefaults.includes(jwtRefreshSecret)) {
+    console.error(
+      'FATAL ERROR: JWT_REFRESH_SECRET environment variable is missing or set to an insecure default value ("' +
+        jwtRefreshSecret +
+        '"). Please provide a secure custom secret.'
+    );
+    process.exit(1);
+  }
+
   const app = await NestFactory.create(AppModule);
 
   app.use(cookieParser());

@@ -46,15 +46,35 @@ model Patient {
   queues    Queue[]
 }
 
-model Queue {
-  id          String      @id @default(cuid())
-  queueNumber Int
-  patientId   String
-  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  status      QueueStatus @default(WAITING)
-  queueDate   String
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+model QueueSession {
+  id        String        @id @default(cuid())
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  closedAt  DateTime?
+  entries   Queue[]
+  counter   QueueCounter?
+}
 
-  @@unique([queueDate, queueNumber])
+model QueueCounter {
+  id            String       @id @default(cuid())
+  sessionId     String       @unique
+  session       QueueSession @relation(fields: [sessionId], references: [id])
+  currentNumber Int          @default(0)
+  updatedAt     DateTime     @updatedAt
+}
+
+model Queue {
+  id          String       @id @default(cuid())
+  queueNumber Int
+  sortOrder   Float        @default(0)
+  isEmergency Boolean      @default(false)
+  patientId   String
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  status      QueueStatus  @default(WAITING)
+  sessionId   String
+  session     QueueSession @relation(fields: [sessionId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([sessionId, queueNumber])
 }

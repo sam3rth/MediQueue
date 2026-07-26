@@ -23,6 +23,8 @@ export function useQueue() {
     'queue:updated': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
     'queue:called': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
     'queue:completed': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+    'queue:reset': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+    'queue:reordered': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
   });
 
   const callNextMutation = useMutation({
@@ -38,6 +40,17 @@ export function useQueue() {
 
   const removeMutation = useMutation({
     mutationFn: queueService.removeFromQueue,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: ({ entryId, newSortOrder }: { entryId: string; newSortOrder: number }) =>
+      queueService.reorderQueue(entryId, newSortOrder),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+  });
+
+  const addEmergencyMutation = useMutation({
+    mutationFn: queueService.addEmergencyToQueue,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
   });
 
@@ -61,5 +74,10 @@ export function useQueue() {
     isUpdating: updateMutation.isPending,
     removeFromQueue: removeMutation.mutate,
     isRemoving: removeMutation.isPending,
+    reorderQueue: reorderMutation.mutate,
+    isReordering: reorderMutation.isPending,
+    addEmergencyToQueue: addEmergencyMutation.mutate,
+    isAddingEmergency: addEmergencyMutation.isPending,
   };
 }
+export type UseQueueReturn = ReturnType<typeof useQueue>;

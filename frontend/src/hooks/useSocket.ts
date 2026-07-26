@@ -2,7 +2,12 @@
 import { useEffect, useCallback } from 'react';
 import { getSocket, connectSocket } from '@/lib/socket';
 
-type SocketEvent = 'queue:updated' | 'queue:called' | 'queue:completed';
+type SocketEvent =
+  | 'queue:updated'
+  | 'queue:called'
+  | 'queue:completed'
+  | 'queue:reset'
+  | 'queue:reordered';
 
 export function useSocket(
   events: Partial<Record<SocketEvent, (data?: any) => void>>,
