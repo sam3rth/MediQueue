@@ -36,7 +36,7 @@ export class QueueController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.COMPOUNDER)
+  @Roles(Role.COMPOUNDER, Role.DOCTOR)
   async addToQueue(@CurrentUser() user: any, @Body() dto: CreateQueueDto) {
     const doctorId = getEffectiveDoctorId(user);
     const entry = await this.queueService.addToQueue(dto, doctorId);
@@ -45,7 +45,7 @@ export class QueueController {
 
   @Post('emergency')
   @UseGuards(RolesGuard)
-  @Roles(Role.COMPOUNDER)
+  @Roles(Role.COMPOUNDER, Role.DOCTOR)
   async addEmergencyToQueue(@CurrentUser() user: any, @Body() dto: CreateQueueDto) {
     const doctorId = getEffectiveDoctorId(user);
     const entry = await this.queueService.addEmergencyToQueue(dto, doctorId);

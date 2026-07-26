@@ -24,7 +24,7 @@ export class PatientsController {
   constructor(private patientsService: PatientsService) {}
 
   @Post()
-  @Roles(Role.COMPOUNDER)
+  @Roles(Role.COMPOUNDER, Role.DOCTOR)
   async create(@CurrentUser() user: any, @Body() dto: CreatePatientDto) {
     const doctorId = getEffectiveDoctorId(user);
     const patient = await this.patientsService.create(dto, doctorId);

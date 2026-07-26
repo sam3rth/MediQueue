@@ -13,6 +13,7 @@ import { Role, QueueStatus } from '@/types';
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(false);
   const {
     queue,
     currentPatient,
@@ -71,7 +72,7 @@ export default function DashboardPage() {
               <PatientCard patient={currentPatient} title="Currently Serving" allEntries={queue} />
               <PatientCard patient={nextPatient} title="Next Up" allEntries={queue} />
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-4">
               <button
                 onClick={() => callNext()}
                 disabled={isCallingNext || !nextPatient}
@@ -85,6 +86,13 @@ export default function DashboardPage() {
                 className="flex-1 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 disabled:bg-slate-900/50 disabled:border-slate-800 disabled:text-slate-600 transition-all duration-200"
               >
                 Mark Completed
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAddPatientModalOpen(true)}
+                className="flex-1 py-4 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 transition-all duration-200"
+              >
+                Add Patient to Queue
               </button>
             </div>
             <div>
@@ -134,6 +142,32 @@ export default function DashboardPage() {
           onClose={() => setIsResetModalOpen(false)}
         />
       </main>
+
+      {isAddPatientModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-3xl">
+            <button
+              type="button"
+              onClick={() => setIsAddPatientModalOpen(false)}
+              className="absolute right-0 top-0 mt-3 mr-3 rounded-full p-2 text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 transition-colors"
+              aria-label="Close add patient modal"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <div className="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-white">Add Patient to Queue</h2>
+                  <p className="text-sm text-slate-400">Use this only when you want to add a patient manually from the dashboard.</p>
+                </div>
+              </div>
+              <AddPatientForm onSuccess={() => setIsAddPatientModalOpen(false)} />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
