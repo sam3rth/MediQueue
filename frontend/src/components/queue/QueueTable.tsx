@@ -14,7 +14,6 @@ import {
   DragEndEvent,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
@@ -205,7 +204,6 @@ export default function QueueTable({
     const newIndex = filteredQueue.findIndex((q) => q.id === over.id);
 
     if (oldIndex !== -1 && newIndex !== -1) {
-      // Compute new sort order based on our midpoint formula
       const listCopy = [...filteredQueue];
       const [removed] = listCopy.splice(oldIndex, 1);
       listCopy.splice(newIndex, 0, removed);
@@ -228,54 +226,54 @@ export default function QueueTable({
   const isCompounder = userRole === Role.COMPOUNDER;
 
   return (
-    <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl backdrop-blur-md">
-      <div className="p-5 border-b border-slate-800/80 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div>
-          <h3 className="text-lg font-bold text-white tracking-wide">Queue Directory</h3>
-          <p className="text-xs text-slate-400 mt-1">Manage active patient queue and priority order.</p>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl backdrop-blur-md">
+        <div className="p-5 border-b border-slate-800/80 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-white tracking-wide">Queue Directory</h3>
+            <p className="text-xs text-slate-400 mt-1">Manage active patient queue and priority order.</p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <input
+              type="text"
+              placeholder="Search patient name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/80 focus:ring-1 focus:ring-cyan-500/30 transition-all text-sm"
+            />
+            <svg className="w-5 h-5 text-slate-500 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
         </div>
-        <div className="relative w-full sm:w-64">
-          <input
-            type="text"
-            placeholder="Search patient name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/80 focus:ring-1 focus:ring-cyan-500/30 transition-all text-sm"
-          />
-          <svg className="w-5 h-5 text-slate-500 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-slate-300">
-          <thead className="text-xs uppercase bg-slate-950/40 text-slate-400 border-b border-slate-800/80">
-            <tr>
-              {isCompounder && <th className="px-4 py-3 w-12">Drag</th>}
-              <th className="px-4 py-3 w-14">Pos</th>
-              <th className="px-4 py-3 w-20">Queue No.</th>
-              <th className="px-4 py-3">Patient</th>
-              <th className="px-4 py-3 w-24">Status</th>
-              <th className="px-4 py-3 w-24">Check In</th>
-              <th className="px-4 py-3 w-32">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredQueue.length === 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-300">
+            <thead className="text-xs uppercase bg-slate-950/40 text-slate-400 border-b border-slate-800/80">
               <tr>
-                <td colSpan={isCompounder ? 7 : 6} className="px-4 py-12 text-center text-slate-500">
-                  <svg className="w-12 h-12 text-slate-600 mx-auto mb-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  <span className="text-sm font-medium tracking-wide">No patients in the list.</span>
-                </td>
+                {isCompounder && <th className="px-4 py-3 w-12">Drag</th>}
+                <th className="px-4 py-3 w-14">Pos</th>
+                <th className="px-4 py-3 w-20">Queue No.</th>
+                <th className="px-4 py-3">Patient</th>
+                <th className="px-4 py-3 w-24">Status</th>
+                <th className="px-4 py-3 w-24">Check In</th>
+                <th className="px-4 py-3 w-32">Actions</th>
               </tr>
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
-              >
+            </thead>
+            <tbody>
+              {filteredQueue.length === 0 ? (
+                <tr>
+                  <td colSpan={isCompounder ? 7 : 6} className="px-4 py-12 text-center text-slate-500">
+                    <svg className="w-12 h-12 text-slate-600 mx-auto mb-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span className="text-sm font-medium tracking-wide">No patients in the list.</span>
+                  </td>
+                </tr>
+              ) : (
                 <SortableContext
                   items={filteredQueue.map((q) => q.id)}
                   strategy={verticalListSortingStrategy}
@@ -294,11 +292,11 @@ export default function QueueTable({
                     />
                   ))}
                 </SortableContext>
-              </DndContext>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </DndContext>
   );
 }

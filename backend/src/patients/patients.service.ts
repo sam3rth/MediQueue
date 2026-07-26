@@ -11,35 +11,46 @@ export class PatientsService {
     private queueGateway: QueueGateway,
   ) {}
 
-  async create(dto: CreatePatientDto) {
-    const patient = await this.prisma.patient.create({ data: dto });
-    this.queueGateway.emitQueueUpdated();
+  async create(dto: CreatePatientDto, doctorId: string) {
+    const patient = await this.prisma.patient.create({
+      data: {
+        ...dto,
+        doctorId,
+      },
+    });
+    this.queueGateway.emitQueueUpdated(doctorId);
     return patient;
   }
 
-  async findAll() {
+  async findAll(doctorId: string) {
     return this.prisma.patient.findMany({
+      where: { doctorId },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findOne(id: string) {
-    const patient = await this.prisma.patient.findUnique({ where: { id } });
+  async findOne(id: string, doctorId: string) {
+    const patient = await this.prisma.patient.findFirst({
+      where: { id, doctorId },
+    });
     if (!patient) throw new NotFoundException('Patient not found');
     return patient;
   }
 
-  async update(id: string, dto: UpdatePatientDto) {
-    await this.findOne(id);
-    const patient = await this.prisma.patient.update({ where: { id }, data: dto });
-    this.queueGateway.emitQueueUpdated();
+  async update(id: string, dto: UpdatePatientDto, doctorId: string) {
+    await this.findOne(id, doctorId);
+    const patient = await this.prisma.patient.update({
+      where: { id },
+      data: dto,
+    });
+    this.queueGateway.emitQueueUpdated(doctorId);
     return patient;
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, doctorId: string) {
+    await this.findOne(id, doctorId);
     await this.prisma.patient.delete({ where: { id } });
-    this.queueGateway.emitQueueUpdated();
+    this.queueGateway.emitQueueUpdated(doctorId);
     return { message: 'Patient deleted' };
   }
 }

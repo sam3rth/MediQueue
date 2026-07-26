@@ -21,7 +21,7 @@ interface ResetCodeEntry {
 export class QueueService {
   private readonly logger = new Logger(QueueService.name);
   private readonly resetCodes = new Map<string, ResetCodeEntry>();
-  private activeSessionPromise: Promise<any> | null = null;
+  private readonly activeSessionPromises = new Map<string, Promise<any>>();
 
   constructor(
     private prisma: PrismaService,
@@ -29,21 +29,22 @@ export class QueueService {
   ) {}
 
   /**
-   * Returns the currently active queue session, creating one if none exists.
+   * Returns the currently active queue session for the specified doctor, creating one if none exists.
    */
-  private async getOrCreateActiveSession() {
-    if (this.activeSessionPromise) {
-      return this.activeSessionPromise;
+  private async getOrCreateActiveSession(doctorId: string) {
+    if (this.activeSessionPromises.has(doctorId)) {
+      return this.activeSessionPromises.get(doctorId)!;
     }
 
-    this.activeSessionPromise = (async () => {
+    const sessionPromise = (async () => {
       let session = await this.prisma.queueSession.findFirst({
-        where: { isActive: true },
+        where: { doctorId, isActive: true },
       });
 
       if (!session) {
         session = await this.prisma.queueSession.create({
           data: {
+            doctorId,
             isActive: true,
             counter: {
               create: { currentNumber: 0 },
@@ -54,17 +55,18 @@ export class QueueService {
       return session;
     })();
 
+    this.activeSessionPromises.set(doctorId, sessionPromise);
+
     try {
-      const session = await this.activeSessionPromise;
+      const session = await sessionPromise;
       return session;
     } finally {
-      this.activeSessionPromise = null;
+      this.activeSessionPromises.delete(doctorId);
     }
   }
 
   /**
    * Atomically increments the queue counter for the given session and returns the new number.
-   * Uses a raw SQL UPDATE ... RETURNING to guarantee no two concurrent calls get the same number.
    */
   private async getNextQueueNumber(sessionId: string): Promise<number> {
     try {
@@ -91,8 +93,8 @@ export class QueueService {
     }
   }
 
-  async getQueue() {
-    const session = await this.getOrCreateActiveSession();
+  async getQueue(doctorId: string) {
+    const session = await this.getOrCreateActiveSession(doctorId);
     return this.prisma.queue.findMany({
       where: { sessionId: session.id },
       include: { patient: true },
@@ -100,13 +102,13 @@ export class QueueService {
     });
   }
 
-  async addToQueue(dto: CreateQueueDto) {
-    const patient = await this.prisma.patient.findUnique({
-      where: { id: dto.patientId },
+  async addToQueue(dto: CreateQueueDto, doctorId: string) {
+    const patient = await this.prisma.patient.findFirst({
+      where: { id: dto.patientId, doctorId },
     });
     if (!patient) throw new NotFoundException('Patient not found');
 
-    const session = await this.getOrCreateActiveSession();
+    const session = await this.getOrCreateActiveSession(doctorId);
     const queueNumber = await this.getNextQueueNumber(session.id);
 
     // Assign sortOrder = queueNumber * 1000 to leave gaps for reordering/emergency inserts
@@ -123,20 +125,19 @@ export class QueueService {
       include: { patient: true },
     });
 
-    this.queueGateway.emitQueueUpdated();
+    this.queueGateway.emitQueueUpdated(doctorId);
     return entry;
   }
 
-  async addEmergencyToQueue(dto: CreateQueueDto) {
-    const patient = await this.prisma.patient.findUnique({
-      where: { id: dto.patientId },
+  async addEmergencyToQueue(dto: CreateQueueDto, doctorId: string) {
+    const patient = await this.prisma.patient.findFirst({
+      where: { id: dto.patientId, doctorId },
     });
     if (!patient) throw new NotFoundException('Patient not found');
 
-    const session = await this.getOrCreateActiveSession();
+    const session = await this.getOrCreateActiveSession(doctorId);
     const queueNumber = await this.getNextQueueNumber(session.id);
 
-    // Calculate the correct sortOrder for emergency insertion
     const sortOrder = await this.calculateEmergencySortOrder(session.id);
 
     const entry = await this.prisma.queue.create({
@@ -151,16 +152,10 @@ export class QueueService {
       include: { patient: true },
     });
 
-    this.queueGateway.emitQueueUpdated();
+    this.queueGateway.emitQueueUpdated(doctorId);
     return entry;
   }
 
-  /**
-   * Calculates the correct sortOrder for an emergency patient.
-   * Emergency patients are inserted:
-   * 1. Right after the CALLED patient (or at the very front if none is CALLED)
-   * 2. After any existing emergency patients that are already ahead of normal patients
-   */
   private async calculateEmergencySortOrder(sessionId: string): Promise<number> {
     const allEntries = await this.prisma.queue.findMany({
       where: { sessionId },
@@ -170,12 +165,10 @@ export class QueueService {
     const calledEntry = allEntries.find((e) => e.status === QueueStatus.CALLED);
 
     if (!calledEntry) {
-      // No one being served — insert at the very front
       const waitingEntries = allEntries.filter((e) => e.status === QueueStatus.WAITING);
       if (waitingEntries.length === 0) {
-        return 1000; // Queue is empty
+        return 1000;
       }
-      // Find existing emergency patients at the front of the waiting list
       const frontEmergencies: typeof waitingEntries = [];
       for (const entry of waitingEntries) {
         if (entry.isEmergency) {
@@ -186,7 +179,6 @@ export class QueueService {
       }
 
       if (frontEmergencies.length > 0) {
-        // Insert after the last emergency, before the first normal patient
         const lastEmergency = frontEmergencies[frontEmergencies.length - 1];
         const nextNormalIdx = allEntries.indexOf(lastEmergency) + 1;
         const nextEntry = allEntries[nextNormalIdx];
@@ -196,16 +188,13 @@ export class QueueService {
         return lastEmergency.sortOrder + 500;
       }
 
-      // No existing emergencies — insert before the first waiting patient
       const firstWaiting = waitingEntries[0];
       return firstWaiting.sortOrder / 2;
     }
 
-    // Someone is being served — find entries after the called patient
     const calledIdx = allEntries.indexOf(calledEntry);
     const afterCalled = allEntries.slice(calledIdx + 1);
 
-    // Find existing emergency patients right after the called patient
     const emergencyBlock: typeof afterCalled = [];
     for (const entry of afterCalled) {
       if (entry.isEmergency && entry.status === QueueStatus.WAITING) {
@@ -216,7 +205,6 @@ export class QueueService {
     }
 
     if (emergencyBlock.length > 0) {
-      // Insert after the last emergency in the block
       const lastEmergency = emergencyBlock[emergencyBlock.length - 1];
       const lastEmergencyIdx = allEntries.indexOf(lastEmergency);
       const nextEntry = allEntries[lastEmergencyIdx + 1];
@@ -226,7 +214,6 @@ export class QueueService {
       return lastEmergency.sortOrder + 500;
     }
 
-    // No existing emergencies after called — insert right after the called patient
     const firstAfterCalled = afterCalled[0];
     if (firstAfterCalled) {
       return (calledEntry.sortOrder + firstAfterCalled.sortOrder) / 2;
@@ -234,11 +221,12 @@ export class QueueService {
     return calledEntry.sortOrder + 500;
   }
 
-  async reorderEntry(dto: ReorderQueueDto) {
-    const existing = await this.prisma.queue.findUnique({
-      where: { id: dto.entryId },
+  async reorderEntry(dto: ReorderQueueDto, doctorId: string) {
+    const session = await this.getOrCreateActiveSession(doctorId);
+    const existing = await this.prisma.queue.findFirst({
+      where: { id: dto.entryId, sessionId: session.id },
     });
-    if (!existing) throw new NotFoundException('Queue entry not found');
+    if (!existing) throw new NotFoundException('Queue entry not found in active session');
 
     const entry = await this.prisma.queue.update({
       where: { id: dto.entryId },
@@ -246,17 +234,12 @@ export class QueueService {
       include: { patient: true },
     });
 
-    // Check if rebalancing is needed (gap too small)
-    const session = await this.getOrCreateActiveSession();
     await this.maybeRebalanceSortOrders(session.id);
 
-    this.queueGateway.emitQueueReordered();
+    this.queueGateway.emitQueueReordered(doctorId);
     return entry;
   }
 
-  /**
-   * If sortOrder gaps become too small, rebalance all entries with even spacing.
-   */
   private async maybeRebalanceSortOrders(sessionId: string) {
     const entries = await this.prisma.queue.findMany({
       where: { sessionId },
@@ -265,7 +248,6 @@ export class QueueService {
 
     if (entries.length < 2) return;
 
-    // Check if any adjacent gap is too small
     let needsRebalance = false;
     for (let i = 1; i < entries.length; i++) {
       const gap = entries[i].sortOrder - entries[i - 1].sortOrder;
@@ -287,9 +269,12 @@ export class QueueService {
     await this.prisma.$transaction(updates);
   }
 
-  async updateQueue(id: string, dto: UpdateQueueDto) {
-    const existing = await this.prisma.queue.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Queue entry not found');
+  async updateQueue(id: string, dto: UpdateQueueDto, doctorId: string) {
+    const session = await this.getOrCreateActiveSession(doctorId);
+    const existing = await this.prisma.queue.findFirst({
+      where: { id, sessionId: session.id },
+    });
+    if (!existing) throw new NotFoundException('Queue entry not found in active session');
 
     const entry = await this.prisma.queue.update({
       where: { id },
@@ -298,24 +283,28 @@ export class QueueService {
     });
 
     if (dto.status === QueueStatus.COMPLETED) {
-      this.queueGateway.emitQueueCompleted(entry);
+      this.queueGateway.emitQueueCompleted(doctorId, entry);
     } else {
-      this.queueGateway.emitQueueUpdated();
+      this.queueGateway.emitQueueUpdated(doctorId);
     }
 
     return entry;
   }
 
-  async removeFromQueue(id: string) {
-    const existing = await this.prisma.queue.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Queue entry not found');
+  async removeFromQueue(id: string, doctorId: string) {
+    const session = await this.getOrCreateActiveSession(doctorId);
+    const existing = await this.prisma.queue.findFirst({
+      where: { id, sessionId: session.id },
+    });
+    if (!existing) throw new NotFoundException('Queue entry not found in active session');
+
     await this.prisma.queue.delete({ where: { id } });
-    this.queueGateway.emitQueueUpdated();
+    this.queueGateway.emitQueueUpdated(doctorId);
     return { message: 'Removed from queue' };
   }
 
-  async callNext() {
-    const session = await this.getOrCreateActiveSession();
+  async callNext(doctorId: string) {
+    const session = await this.getOrCreateActiveSession(doctorId);
     const nextPatient = await this.prisma.queue.findFirst({
       where: { sessionId: session.id, status: QueueStatus.WAITING },
       orderBy: { sortOrder: 'asc' },
@@ -332,24 +321,19 @@ export class QueueService {
       include: { patient: true },
     });
 
-    this.queueGateway.emitQueueCalled(updated);
+    this.queueGateway.emitQueueCalled(doctorId, updated);
     return updated;
   }
 
-  /**
-   * Generates a 3-digit confirmation code for queue reset.
-   * Returns { resetId, code } to display to the user.
-   */
-  async requestResetCode(): Promise<{ resetId: string; code: string }> {
+  async requestResetCode(doctorId: string): Promise<{ resetId: string; code: string }> {
     const code = String(Math.floor(100 + Math.random() * 900));
     const resetId = `reset_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     this.resetCodes.set(resetId, {
       code,
-      expiresAt: Date.now() + 60_000, // 60 seconds TTL
+      expiresAt: Date.now() + 60_000,
     });
 
-    // Clean up expired codes
     for (const [key, entry] of this.resetCodes) {
       if (entry.expiresAt < Date.now()) {
         this.resetCodes.delete(key);
@@ -359,11 +343,7 @@ export class QueueService {
     return { resetId, code };
   }
 
-  /**
-   * Confirms queue reset with the provided code. If valid, closes the current
-   * session (entries preserved) and starts a fresh one.
-   */
-  async confirmReset(resetId: string, code: string) {
+  async confirmReset(resetId: string, code: string, doctorId: string) {
     const entry = this.resetCodes.get(resetId);
 
     if (!entry) {
@@ -379,12 +359,10 @@ export class QueueService {
       throw new BadRequestException('Incorrect confirmation code.');
     }
 
-    // Code is valid — clean up
     this.resetCodes.delete(resetId);
 
-    // Close current session and create a new one
     const currentSession = await this.prisma.queueSession.findFirst({
-      where: { isActive: true },
+      where: { doctorId, isActive: true },
     });
 
     if (currentSession) {
@@ -394,9 +372,9 @@ export class QueueService {
       });
     }
 
-    // Create new session with counter
     const newSession = await this.prisma.queueSession.create({
       data: {
+        doctorId,
         isActive: true,
         counter: {
           create: { currentNumber: 0 },
@@ -404,7 +382,7 @@ export class QueueService {
       },
     });
 
-    this.queueGateway.emitQueueReset();
+    this.queueGateway.emitQueueReset(doctorId);
     return { message: 'Queue has been reset', sessionId: newSession.id };
   }
 }

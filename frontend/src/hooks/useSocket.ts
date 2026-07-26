@@ -1,6 +1,8 @@
 'use client';
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { getSocket, connectSocket } from '@/lib/socket';
+import { useAuth } from './useAuth';
+import { Role } from '@/types';
 
 type SocketEvent =
   | 'queue:updated'
@@ -13,6 +15,7 @@ export function useSocket(
   events: Partial<Record<SocketEvent, (data?: any) => void>>,
   enabled = true,
 ) {
+  const { user } = useAuth();
   const stableEvents = events;
 
   useEffect(() => {
@@ -20,6 +23,20 @@ export function useSocket(
 
     connectSocket();
     const socket = getSocket();
+
+    const doctorId = user?.role === Role.DOCTOR ? user.id : user?.doctorId;
+
+    const joinDoctorRoom = () => {
+      if (doctorId) {
+        socket.emit('joinRoom', { doctorId });
+      }
+    };
+
+    if (socket.connected) {
+      joinDoctorRoom();
+    }
+
+    socket.on('connect', joinDoctorRoom);
 
     const handlers = Object.entries(stableEvents) as [
       SocketEvent,
@@ -31,9 +48,10 @@ export function useSocket(
     });
 
     return () => {
+      socket.off('connect', joinDoctorRoom);
       handlers.forEach(([event, handler]) => {
         socket.off(event, handler);
       });
     };
-  }, [enabled]);
+  }, [enabled, user]);
 }

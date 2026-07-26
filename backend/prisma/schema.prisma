@@ -6,7 +6,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
 enum Role {
   DOCTOR
   COMPOUNDER
@@ -26,14 +25,16 @@ enum QueueStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  username     String   @unique
-  passwordHash String
-  role         Role
-  doctorId     String?
-  doctor       User?    @relation("DoctorCompounder", fields: [doctorId], references: [id])
-  compounder   User[]   @relation("DoctorCompounder")
-  createdAt    DateTime @default(now())
+  id            String         @id @default(cuid())
+  username      String         @unique
+  passwordHash  String
+  role          Role
+  doctorId      String?
+  doctor        User?          @relation("DoctorCompounder", fields: [doctorId], references: [id])
+  compounder    User[]         @relation("DoctorCompounder")
+  patients      Patient[]      @relation("DoctorPatients")
+  queueSessions QueueSession[] @relation("DoctorQueueSessions")
+  createdAt     DateTime       @default(now())
 }
 
 model Patient {
@@ -42,12 +43,16 @@ model Patient {
   phone     String?
   age       Int?
   gender    Gender?
+  doctorId  String?
+  doctor    User?    @relation("DoctorPatients", fields: [doctorId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   queues    Queue[]
 }
 
 model QueueSession {
   id        String        @id @default(cuid())
+  doctorId  String?
+  doctor    User?         @relation("DoctorQueueSessions", fields: [doctorId], references: [id], onDelete: Cascade)
   isActive  Boolean       @default(true)
   createdAt DateTime      @default(now())
   closedAt  DateTime?

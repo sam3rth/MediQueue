@@ -5,6 +5,7 @@ import {
   OnGatewayDisconnect,
   SubscribeMessage,
   MessageBody,
+  ConnectedSocket,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
@@ -29,24 +30,37 @@ export class QueueGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  emitQueueUpdated() {
-    this.server.emit('queue:updated');
+  @SubscribeMessage('joinRoom')
+  handleJoinRoom(
+    @MessageBody() data: { doctorId: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    if (data?.doctorId) {
+      const room = `doctor:${data.doctorId}`;
+      client.join(room);
+      this.logger.log(`Socket ${client.id} joined room ${room}`);
+      return { event: 'joinedRoom', room };
+    }
   }
 
-  emitQueueCalled(entry: any) {
-    this.server.emit('queue:called', entry);
+  emitQueueUpdated(doctorId: string) {
+    this.server.to(`doctor:${doctorId}`).emit('queue:updated');
   }
 
-  emitQueueCompleted(entry: any) {
-    this.server.emit('queue:completed', entry);
+  emitQueueCalled(doctorId: string, entry: any) {
+    this.server.to(`doctor:${doctorId}`).emit('queue:called', entry);
   }
 
-  emitQueueReset() {
-    this.server.emit('queue:reset');
+  emitQueueCompleted(doctorId: string, entry: any) {
+    this.server.to(`doctor:${doctorId}`).emit('queue:completed', entry);
   }
 
-  emitQueueReordered() {
-    this.server.emit('queue:reordered');
+  emitQueueReset(doctorId: string) {
+    this.server.to(`doctor:${doctorId}`).emit('queue:reset');
+  }
+
+  emitQueueReordered(doctorId: string) {
+    this.server.to(`doctor:${doctorId}`).emit('queue:reordered');
   }
 
   @SubscribeMessage('ping')
