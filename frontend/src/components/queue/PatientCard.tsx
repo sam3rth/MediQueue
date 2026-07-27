@@ -47,7 +47,7 @@ export default function PatientCard({ patient, title, allEntries = [] }: Patient
       <div className="flex items-center gap-6">
         <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/60 flex items-center justify-center shadow-inner flex-shrink-0">
           <span className="text-3xl font-extrabold bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">
-            {patient.queueNumber}
+            {patient.isEmergency ? '⚡' : patient.queueNumber}
           </span>
         </div>
         

@@ -70,7 +70,7 @@ model QueueCounter {
 
 model Queue {
   id          String       @id @default(cuid())
-  queueNumber Int
+  queueNumber Int?
   sortOrder   Float        @default(0)
   isEmergency Boolean      @default(false)
   patientId   String

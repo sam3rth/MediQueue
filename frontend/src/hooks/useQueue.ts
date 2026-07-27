@@ -33,7 +33,7 @@ export function useQueue() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: { status?: string; queueNumber?: number } }) =>
+    mutationFn: ({ id, updates }: { id: string; updates: { status?: string } }) =>
       queueService.updateQueueEntry(id, updates),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
   });

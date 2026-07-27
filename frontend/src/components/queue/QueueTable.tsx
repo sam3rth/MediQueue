@@ -33,7 +33,6 @@ interface QueueTableProps {
 
 interface SortableRowProps {
   entry: QueueEntry;
-  index: number;
   allEntries: QueueEntry[];
   userRole: Role;
   onUpdateStatus: (id: string, status: string) => void;
@@ -44,7 +43,6 @@ interface SortableRowProps {
 
 function SortableRow({
   entry,
-  index,
   allEntries,
   userRole,
   onUpdateStatus,
@@ -97,8 +95,7 @@ function SortableRow({
       style={style}
       className={`border-b border-slate-800/80 hover:bg-slate-800/30 transition-colors ${
         isDragging ? 'bg-slate-800/70 shadow-2xl border-cyan-500/30 scale-[1.01]' : ''
-      } ${entry.status === QueueStatus.CALLED ? 'bg-cyan-950/10 border-l-2 border-l-cyan-500/60' : ''} ${
-        entry.isEmergency ? 'border-l-2 border-l-amber-500/60 bg-amber-950/5' : ''
+      } ${entry.status === QueueStatus.CALLED ? 'bg-cyan-500/15 border-l-4 border-l-cyan-400 shadow-[inset_0_0_24px_rgba(6,182,212,0.12)]' : entry.isEmergency ? 'border-l-2 border-l-amber-500/60 bg-amber-950/5' : ''
       }`}
     >
       {isCompounder && (
@@ -119,10 +116,9 @@ function SortableRow({
           )}
         </td>
       )}
-      <td className="px-4 py-3.5 font-semibold text-slate-400 align-middle">{index + 1}</td>
       <td className="px-4 py-3.5 font-bold text-white align-middle">
         <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm shadow-inner">
-          {entry.queueNumber}
+          {entry.isEmergency ? '—' : entry.queueNumber}
         </div>
       </td>
       <td className="px-4 py-3.5 align-middle">
@@ -255,7 +251,6 @@ export default function QueueTable({
             <thead className="text-xs uppercase bg-slate-950/40 text-slate-400 border-b border-slate-800/80">
               <tr>
                 {isCompounder && <th className="px-4 py-3 w-12">Drag</th>}
-                <th className="px-4 py-3 w-14">Pos</th>
                 <th className="px-4 py-3 w-20">Queue No.</th>
                 <th className="px-4 py-3">Patient</th>
                 <th className="px-4 py-3 w-24">Status</th>
@@ -266,7 +261,7 @@ export default function QueueTable({
             <tbody>
               {filteredQueue.length === 0 ? (
                 <tr>
-                  <td colSpan={isCompounder ? 7 : 6} className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={isCompounder ? 6 : 5} className="px-4 py-12 text-center text-slate-500">
                     <svg className="w-12 h-12 text-slate-600 mx-auto mb-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
@@ -278,11 +273,10 @@ export default function QueueTable({
                   items={filteredQueue.map((q) => q.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {filteredQueue.map((entry, index) => (
+                  {filteredQueue.map((entry) => (
                     <SortableRow
                       key={entry.id}
                       entry={entry}
-                      index={index}
                       allEntries={queue}
                       userRole={userRole}
                       onUpdateStatus={onUpdateStatus}

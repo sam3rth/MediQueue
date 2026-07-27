@@ -35,7 +35,7 @@ export interface Patient {
 
 export interface QueueEntry {
   id: string;
-  queueNumber: number;
+  queueNumber: number | null;
   sortOrder: number;
   isEmergency: boolean;
   patientId: string;

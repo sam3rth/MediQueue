@@ -126,7 +126,7 @@ export class QueueService {
     });
 
     this.queueGateway.emitQueueUpdated(doctorId);
-    return entry;
+    return this.getQueueEntry(entry.id);
   }
 
   async addEmergencyToQueue(dto: CreateQueueDto, doctorId: string) {
@@ -136,14 +136,11 @@ export class QueueService {
     if (!patient) throw new NotFoundException('Patient not found');
 
     const session = await this.getOrCreateActiveSession(doctorId);
-    const queueNumber = await this.getNextQueueNumber(session.id);
-
     const sortOrder = await this.calculateEmergencySortOrder(session.id);
 
     const entry = await this.prisma.queue.create({
       data: {
         patientId: dto.patientId,
-        queueNumber,
         sortOrder,
         isEmergency: true,
         sessionId: session.id,
@@ -153,7 +150,14 @@ export class QueueService {
     });
 
     this.queueGateway.emitQueueUpdated(doctorId);
-    return entry;
+    return this.getQueueEntry(entry.id);
+  }
+
+  private getQueueEntry(id: string) {
+    return this.prisma.queue.findUniqueOrThrow({
+      where: { id },
+      include: { patient: true },
+    });
   }
 
   private async calculateEmergencySortOrder(sessionId: string): Promise<number> {
@@ -235,9 +239,8 @@ export class QueueService {
     });
 
     await this.maybeRebalanceSortOrders(session.id);
-
     this.queueGateway.emitQueueReordered(doctorId);
-    return entry;
+    return this.getQueueEntry(entry.id);
   }
 
   private async maybeRebalanceSortOrders(sessionId: string) {
@@ -288,7 +291,7 @@ export class QueueService {
       this.queueGateway.emitQueueUpdated(doctorId);
     }
 
-    return entry;
+    return this.getQueueEntry(entry.id);
   }
 
   async removeFromQueue(id: string, doctorId: string) {
@@ -321,8 +324,9 @@ export class QueueService {
       include: { patient: true },
     });
 
-    this.queueGateway.emitQueueCalled(doctorId, updated);
-    return updated;
+    const renumberedEntry = await this.getQueueEntry(updated.id);
+    this.queueGateway.emitQueueCalled(doctorId, renumberedEntry);
+    return renumberedEntry;
   }
 
   async requestResetCode(doctorId: string): Promise<{ resetId: string; code: string }> {

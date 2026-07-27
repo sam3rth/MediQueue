@@ -27,7 +27,7 @@ export const queueService = {
     return data.data;
   },
 
-  async updateQueueEntry(id: string, updates: { status?: string; queueNumber?: number }): Promise<QueueEntry> {
+  async updateQueueEntry(id: string, updates: { status?: string }): Promise<QueueEntry> {
     const { data } = await api.patch<ApiResponse<QueueEntry>>(`/queue/${id}`, updates);
     return data.data;
   },

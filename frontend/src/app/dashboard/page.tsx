@@ -29,6 +29,7 @@ export default function DashboardPage() {
   } = useQueue();
 
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -71,20 +72,28 @@ export default function DashboardPage() {
               <PatientCard patient={currentPatient} title="Currently Serving" allEntries={queue} />
               <PatientCard patient={nextPatient} title="Next Up" allEntries={queue} />
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="grid flex-1 gap-4 sm:grid-cols-2">
+                <button
+                  onClick={() => callNext()}
+                  disabled={isCallingNext || !nextPatient}
+                  className="py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-lg rounded-2xl shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none transition-all duration-200"
+                >
+                  {isCallingNext ? 'Calling...' : 'Call Next Patient'}
+                </button>
+                <button
+                  onClick={handleMarkCompleted}
+                  disabled={isUpdating || !currentPatient}
+                  className="py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 disabled:bg-slate-900/50 disabled:border-slate-800 disabled:text-slate-600 transition-all duration-200"
+                >
+                  Mark Completed
+                </button>
+              </div>
               <button
-                onClick={() => callNext()}
-                disabled={isCallingNext || !nextPatient}
-                className="flex-1 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-lg rounded-2xl shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none transition-all duration-200"
+                onClick={() => setIsAddPatientOpen(true)}
+                className="self-start whitespace-nowrap px-4 py-2.5 bg-slate-900/70 hover:bg-slate-800 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 hover:text-cyan-200 font-semibold text-sm rounded-xl transition-all duration-200 sm:self-auto"
               >
-                {isCallingNext ? 'Calling...' : 'Call Next Patient'}
-              </button>
-              <button
-                onClick={handleMarkCompleted}
-                disabled={isUpdating || !currentPatient}
-                className="flex-1 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 disabled:bg-slate-900/50 disabled:border-slate-800 disabled:text-slate-600 transition-all duration-200"
-              >
-                Mark Completed
+                + Add Patient
               </button>
             </div>
             <div>
@@ -133,6 +142,30 @@ export default function DashboardPage() {
           isOpen={isResetModalOpen}
           onClose={() => setIsResetModalOpen(false)}
         />
+
+        {user.role === Role.DOCTOR && isAddPatientOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-8 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-patient-dialog-title"
+          >
+            <div className="relative w-full max-w-md">
+              <button
+                type="button"
+                onClick={() => setIsAddPatientOpen(false)}
+                className="absolute right-3 top-3 z-10 rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                aria-label="Close add patient form"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <div id="add-patient-dialog-title" className="sr-only">Add patient</div>
+              <AddPatientForm onSuccess={() => setIsAddPatientOpen(false)} />
+            </div>
+          </div>
+        )}
       </main>
     </>
   );
