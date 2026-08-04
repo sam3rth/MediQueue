@@ -76,7 +76,7 @@ export default function RegisterForm({ onSuccess }: RegisterFormProps) {
               {errors.username && <p className="mt-1 text-sm text-red-400">{errors.username.message}</p>}
               {username.length >= 3 && (
                 <p className="mt-2 text-xs text-slate-400">
-                  Compounder username will be: <span className="text-cyan-400 font-semibold">{username}_c</span>
+                  Default compounder username will be: <span className="text-cyan-400 font-semibold">{username}_c1</span>
                 </p>
               )}
             </div>

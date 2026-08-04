@@ -3,7 +3,9 @@ import {
   Post,
   Get,
   Patch,
+  Delete,
   Body,
+  Param,
   UseGuards,
   Res,
   HttpCode,
@@ -15,6 +17,9 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangeCompounderPasswordDto } from './dto/change-compounder-password.dto';
+import { AddCompounderDto } from './dto/add-compounder.dto';
+import { ChangeCompounderUsernameDto } from './dto/change-compounder-username.dto';
+import { ChangeDoctorDisplayNameDto } from './dto/change-doctor-display-name.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -80,6 +85,8 @@ export class AuthController {
     return { data: null, message: 'Logged out successfully' };
   }
 
+  // ── Legacy single-compounder endpoints (kept for SetupWizard) ──
+
   @Get('compounder')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.DOCTOR)
@@ -105,5 +112,77 @@ export class AuthController {
   async generateCompounderPassword(@CurrentUser() user: any) {
     const result = await this.authService.generateRandomCompounderPassword(user.id);
     return { data: result, message: 'New password generated' };
+  }
+
+  // ── Doctor info ──
+
+  @Get('doctor/info')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async getDoctorInfo(@CurrentUser() user: any) {
+    const result = await this.authService.getDoctorInfo(user.id);
+    return { data: result, message: 'Doctor info fetched' };
+  }
+
+  @Patch('doctor/display-name')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async changeDoctorDisplayName(
+    @CurrentUser() user: any,
+    @Body() dto: ChangeDoctorDisplayNameDto,
+  ) {
+    const result = await this.authService.changeDoctorDisplayName(user.id, dto);
+    return { data: result, message: 'Display name updated' };
+  }
+
+  // ── Multi-compounder management ──
+
+  @Get('compounders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async getCompounders(@CurrentUser() user: any) {
+    const result = await this.authService.getCompounders(user.id);
+    return { data: result, message: 'Compounders fetched' };
+  }
+
+  @Post('compounders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async addCompounder(@CurrentUser() user: any, @Body() dto: AddCompounderDto) {
+    const result = await this.authService.addCompounder(user.id, dto);
+    return { data: result, message: 'Compounder created' };
+  }
+
+  @Delete('compounders/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  @HttpCode(HttpStatus.OK)
+  async deleteCompounder(@CurrentUser() user: any, @Param('id') id: string) {
+    const result = await this.authService.deleteCompounder(user.id, id);
+    return { data: result, message: 'Compounder deleted' };
+  }
+
+  @Patch('compounders/:id/password')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async changeCompounderPasswordById(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() dto: ChangeCompounderPasswordDto,
+  ) {
+    const result = await this.authService.changeCompounderPasswordById(user.id, id, dto);
+    return { data: result, message: 'Compounder password updated' };
+  }
+
+  @Patch('compounders/:id/username')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.DOCTOR)
+  async changeCompounderUsernameById(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() dto: ChangeCompounderUsernameDto,
+  ) {
+    const result = await this.authService.changeCompounderUsernameById(user.id, id, dto);
+    return { data: result, message: 'Compounder username updated' };
   }
 }

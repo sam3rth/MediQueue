@@ -21,6 +21,7 @@ export interface User {
   username: string;
   role: Role;
   doctorId?: string | null;
+  displayName?: string | null;
   createdAt?: string;
 }
 
@@ -67,6 +68,14 @@ export interface CompoundInfo {
   username: string;
   role: Role;
   createdAt: string;
+  plainPassword?: string | null;
+}
+
+export interface DoctorInfo {
+  id: string;
+  username: string;
+  displayName: string | null;
+  role: Role;
 }
 
 export interface ApiResponse<T> {
