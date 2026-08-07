@@ -5,27 +5,60 @@ import { useSocket } from './useSocket';
 import type { QueueEntry } from '@/types';
 import { QueueStatus } from '@/types';
 
-export function useQueue() {
+interface UseQueueOptions {
+  /** The session ID to view. Pass null (or omit) to view today's live queue. */
+  selectedSessionId?: string | null;
+  /** The date string of the selected session (YYYY-MM-DD), used to derive isToday. */
+  selectedDate?: string | null;
+}
+
+export function useQueue(options: UseQueueOptions = {}) {
+  const { selectedSessionId = null, selectedDate = null } = options;
   const queryClient = useQueryClient();
 
-  const {
-    data: queue = [],
-    isLoading,
-    error,
-    refetch,
-  } = useQuery<QueueEntry[]>({
+  const todayStr = new Date().toISOString().slice(0, 10);
+  // isToday is true when no date is selected yet (initial load) or the selected date IS today
+  const isToday = !selectedDate || selectedDate === todayStr;
+
+  // Live queue (today) — driven by WebSocket events
+  const liveQueueQuery = useQuery<QueueEntry[]>({
     queryKey: ['queue'],
     queryFn: queueService.getQueue,
     staleTime: 30_000,
+    enabled: isToday,
   });
 
-  useSocket({
-    'queue:updated': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
-    'queue:called': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
-    'queue:completed': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
-    'queue:reset': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
-    'queue:reordered': () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+  // Historical queue — static fetch, no socket invalidation
+  const historicalQueueQuery = useQuery<QueueEntry[]>({
+    queryKey: ['queue', 'session', selectedSessionId],
+    queryFn: () => queueService.getQueueForSession(selectedSessionId!),
+    staleTime: 60_000,
+    enabled: !isToday && !!selectedSessionId,
   });
+
+  // Socket events only invalidate today's queue
+  useSocket({
+    'queue:updated': () => {
+      if (isToday) queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
+    'queue:called': () => {
+      if (isToday) queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
+    'queue:completed': () => {
+      if (isToday) queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
+    'queue:reset': () => {
+      if (isToday) queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
+    'queue:reordered': () => {
+      if (isToday) queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
+  });
+
+  const activeQuery = isToday ? liveQueueQuery : historicalQueueQuery;
+  const queue: QueueEntry[] = activeQuery.data ?? [];
+
+  // ── Mutations (only meaningful when today is selected) ─────────────────────
 
   const callNextMutation = useMutation({
     mutationFn: queueService.callNext,
@@ -54,6 +87,8 @@ export function useQueue() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
   });
 
+  // ── Derived values ─────────────────────────────────────────────────────────
+
   const currentPatient = queue.find((e) => e.status === QueueStatus.CALLED) || null;
   const nextPatient = queue.find((e) => e.status === QueueStatus.WAITING) || null;
   const waitingCount = queue.filter((e) => e.status === QueueStatus.WAITING).length;
@@ -61,9 +96,10 @@ export function useQueue() {
 
   return {
     queue,
-    isLoading,
-    error,
-    refetch,
+    isLoading: activeQuery.isLoading,
+    error: activeQuery.error,
+    refetch: activeQuery.refetch,
+    isToday,
     currentPatient,
     nextPatient,
     waitingCount,
@@ -80,4 +116,5 @@ export function useQueue() {
     isAddingEmergency: addEmergencyMutation.isPending,
   };
 }
+
 export type UseQueueReturn = ReturnType<typeof useQueue>;

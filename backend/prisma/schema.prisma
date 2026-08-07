@@ -55,17 +55,20 @@ model QueueSession {
   id        String        @id @default(cuid())
   doctorId  String?
   doctor    User?         @relation("DoctorQueueSessions", fields: [doctorId], references: [id], onDelete: Cascade)
+  date      String?       // YYYY-MM-DD in UTC
   isActive  Boolean       @default(true)
   createdAt DateTime      @default(now())
   closedAt  DateTime?
   entries   Queue[]
   counter   QueueCounter?
+
+  @@unique([doctorId, date])
 }
 
 model QueueCounter {
   id            String       @id @default(cuid())
   sessionId     String       @unique
-  session       QueueSession @relation(fields: [sessionId], references: [id])
+  session       QueueSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   currentNumber Int          @default(0)
   updatedAt     DateTime     @updatedAt
 }
@@ -79,7 +82,7 @@ model Queue {
   patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
   status      QueueStatus  @default(WAITING)
   sessionId   String
-  session     QueueSession @relation(fields: [sessionId], references: [id])
+  session     QueueSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 

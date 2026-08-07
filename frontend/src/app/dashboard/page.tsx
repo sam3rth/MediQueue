@@ -8,11 +8,24 @@ import PatientCard from '@/components/queue/PatientCard';
 import AddPatientForm from '@/components/queue/AddPatientForm';
 import QueueTable from '@/components/queue/QueueTable';
 import ResetQueueModal from '@/components/queue/ResetQueueModal';
+import DateTabs from '@/components/queue/DateTabs';
+import SearchModal from '@/components/queue/SearchModal';
 import { Role, QueueStatus } from '@/types';
 
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+
+  // ── Date-tab state ─────────────────────────────────────────────────────────
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+  const handleTabSelect = (sessionId: string | null, date: string, _isToday: boolean) => {
+    setSelectedSessionId(sessionId);
+    setSelectedDate(date);
+  };
+
+  // ── Queue (live or historical) ─────────────────────────────────────────────
   const {
     queue,
     currentPatient,
@@ -26,18 +39,25 @@ export default function DashboardPage() {
     removeFromQueue,
     isRemoving,
     reorderQueue,
-  } = useQueue();
+    isToday,
+  } = useQueue({ selectedSessionId, selectedDate });
 
+  // ── Modal state ────────────────────────────────────────────────────────────
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
+    if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
-  if (authLoading || !user) return <div className="min-h-screen bg-slate-950 flex items-center justify-center">Loading...</div>;
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
+        Loading...
+      </div>
+    );
+  }
 
   const handleMarkCompleted = () => {
     if (currentPatient) {
@@ -45,10 +65,47 @@ export default function DashboardPage() {
     }
   };
 
+  // ── Bordered queue container (tabs + search + table all in one box) ────────
+  const QueueContainer = (
+    <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl backdrop-blur-md">
+      {/* Top bar: date tabs (left) + search button (right) */}
+      <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-800/80">
+        <DateTabs
+          selectedSessionId={selectedSessionId}
+          selectedDate={selectedDate}
+          onSelect={handleTabSelect}
+        />
+        <button
+          onClick={() => setIsSearchOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg text-xs font-medium transition-all shrink-0 border border-slate-700/40 hover:border-slate-600"
+          title="Search patients"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          Search
+        </button>
+      </div>
+
+      {/* Queue table — attached directly below the tabs bar */}
+      <QueueTable
+        queue={queue}
+        onUpdateStatus={(id, status) => updateQueue({ id, updates: { status } })}
+        onRemove={removeFromQueue}
+        onReorder={(id, sortOrder) => reorderQueue({ entryId: id, newSortOrder: sortOrder })}
+        userRole={user.role}
+        isUpdating={isUpdating}
+        isRemoving={isRemoving}
+        readOnly={!isToday}
+      />
+    </div>
+  );
+
   return (
     <>
       <Navbar />
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex flex-col min-h-[calc(100vh-4rem)] animate-fade-in">
+
         {/* Stats Row */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col items-center justify-center backdrop-blur-sm">
@@ -66,82 +123,87 @@ export default function DashboardPage() {
         </div>
 
         {user.role === Role.DOCTOR ? (
-          // DOCTOR VIEW
+          // ── DOCTOR VIEW ───────────────────────────────────────────────────
           <div className="space-y-8 flex-1">
             <div className="grid md:grid-cols-2 gap-6">
               <PatientCard patient={currentPatient} title="Currently Serving" allEntries={queue} />
               <PatientCard patient={nextPatient} title="Next Up" allEntries={queue} />
             </div>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="grid flex-1 gap-4 sm:grid-cols-2">
+
+            {/* Call Next + Mark Completed + Add Patient — today only */}
+            {isToday ? (
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="grid flex-1 gap-4 sm:grid-cols-2">
+                  <button
+                    onClick={() => callNext()}
+                    disabled={isCallingNext || !nextPatient}
+                    className="py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-lg rounded-2xl shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none transition-all duration-200"
+                  >
+                    {isCallingNext ? 'Calling...' : 'Call Next Patient'}
+                  </button>
+                  <button
+                    onClick={handleMarkCompleted}
+                    disabled={isUpdating || !currentPatient}
+                    className="py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 disabled:bg-slate-900/50 disabled:border-slate-800 disabled:text-slate-600 transition-all duration-200"
+                  >
+                    Mark Completed
+                  </button>
+                </div>
                 <button
-                  onClick={() => callNext()}
-                  disabled={isCallingNext || !nextPatient}
-                  className="py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-lg rounded-2xl shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none transition-all duration-200"
+                  onClick={() => setIsAddPatientOpen(true)}
+                  className="self-start whitespace-nowrap px-5 py-4 bg-slate-900/70 hover:bg-slate-800 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 hover:text-cyan-200 font-bold text-lg rounded-2xl transition-all duration-200 sm:self-auto"
                 >
-                  {isCallingNext ? 'Calling...' : 'Call Next Patient'}
-                </button>
-                <button
-                  onClick={handleMarkCompleted}
-                  disabled={isUpdating || !currentPatient}
-                  className="py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-lg rounded-2xl shadow-lg disabled:opacity-50 disabled:bg-slate-900/50 disabled:border-slate-800 disabled:text-slate-600 transition-all duration-200"
-                >
-                  Mark Completed
+                  + Add Patient
                 </button>
               </div>
-              <button
-                onClick={() => setIsAddPatientOpen(true)}
-                className="self-start whitespace-nowrap px-4 py-2.5 bg-slate-900/70 hover:bg-slate-800 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 hover:text-cyan-200 font-semibold text-sm rounded-xl transition-all duration-200 sm:self-auto"
-              >
-                + Add Patient
-              </button>
-            </div>
-            <div>
-              <QueueTable
-                queue={queue}
-                onUpdateStatus={(id, status) => updateQueue({ id, updates: { status } })}
-                onRemove={removeFromQueue}
-                onReorder={(id, sortOrder) => reorderQueue({ entryId: id, newSortOrder: sortOrder })}
-                userRole={user.role}
-                isUpdating={isUpdating}
-                isRemoving={isRemoving}
-              />
-            </div>
+            ) : (
+              <div className="flex items-center gap-2 px-4 py-3 bg-slate-800/40 border border-slate-700/50 rounded-xl text-slate-400 text-sm">
+                <svg className="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Viewing historical queue — read-only
+              </div>
+            )}
+
+            {QueueContainer}
           </div>
         ) : (
-          // COMPOUNDER VIEW
+          // ── COMPOUNDER VIEW ───────────────────────────────────────────────
           <div className="grid lg:grid-cols-3 gap-8 flex-1">
             <div className="lg:col-span-1">
-              <AddPatientForm />
+              {isToday ? (
+                <AddPatientForm />
+              ) : (
+                <div className="bg-slate-800/30 border border-slate-700/40 rounded-2xl p-6 text-center text-slate-500 text-sm space-y-2">
+                  <svg className="w-8 h-8 text-slate-700 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p>Historical view</p>
+                  <p className="text-xs text-slate-600">Switch to Today to add patients</p>
+                </div>
+              )}
             </div>
             <div className="lg:col-span-2">
-              <QueueTable
-                queue={queue}
-                onUpdateStatus={(id, status) => updateQueue({ id, updates: { status } })}
-                onRemove={removeFromQueue}
-                onReorder={(id, sortOrder) => reorderQueue({ entryId: id, newSortOrder: sortOrder })}
-                userRole={user.role}
-                isUpdating={isUpdating}
-                isRemoving={isRemoving}
-              />
+              {QueueContainer}
             </div>
           </div>
         )}
 
-        {/* Reset Queue Button Footer — Isolated from critical action areas */}
-        <div className="mt-12 pt-6 border-t border-slate-850 flex justify-end">
-          <button
-            onClick={() => setIsResetModalOpen(true)}
-            className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 font-medium rounded-xl text-sm border border-red-500/20 transition-all duration-200 cursor-pointer"
-          >
-            Reset Active Queue
-          </button>
-        </div>
+        {/* Reset Queue — today only */}
+        {isToday && (
+          <div className="mt-12 pt-6 border-t border-slate-800 flex justify-end">
+            <button
+              onClick={() => setIsResetModalOpen(true)}
+              className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 font-medium rounded-xl text-sm border border-red-500/20 transition-all duration-200 cursor-pointer"
+            >
+              Reset Active Queue
+            </button>
+          </div>
+        )}
 
-        <ResetQueueModal
-          isOpen={isResetModalOpen}
-          onClose={() => setIsResetModalOpen(false)}
-        />
+        {/* Modals */}
+        <ResetQueueModal isOpen={isResetModalOpen} onClose={() => setIsResetModalOpen(false)} />
+        <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
         {user.role === Role.DOCTOR && isAddPatientOpen && (
           <div

@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -27,12 +28,44 @@ import { getEffectiveDoctorId } from '../common/utils/doctor-context.util';
 export class QueueController {
   constructor(private queueService: QueueService) {}
 
+  // ── Today's live queue ──────────────────────────────────────────────────────
+
   @Get()
   async getQueue(@CurrentUser() user: any) {
     const doctorId = getEffectiveDoctorId(user);
     const queue = await this.queueService.getQueue(doctorId);
     return { data: queue, message: 'Queue fetched' };
   }
+
+  // ── Sessions (date tabs) ────────────────────────────────────────────────────
+
+  @Get('sessions')
+  async getSessions(@CurrentUser() user: any) {
+    const doctorId = getEffectiveDoctorId(user);
+    const sessions = await this.queueService.getSessions(doctorId);
+    return { data: sessions, message: 'Sessions fetched' };
+  }
+
+  @Get('session/:sessionId')
+  async getQueueForSession(
+    @CurrentUser() user: any,
+    @Param('sessionId') sessionId: string,
+  ) {
+    const doctorId = getEffectiveDoctorId(user);
+    const queue = await this.queueService.getQueueForSession(sessionId, doctorId);
+    return { data: queue, message: 'Historical queue fetched' };
+  }
+
+  // ── Patient search ──────────────────────────────────────────────────────────
+
+  @Get('search')
+  async searchPatients(@CurrentUser() user: any, @Query('q') q: string) {
+    const doctorId = getEffectiveDoctorId(user);
+    const results = await this.queueService.searchPatients(doctorId, q ?? '');
+    return { data: results, message: 'Search complete' };
+  }
+
+  // ── Mutations (today only) ──────────────────────────────────────────────────
 
   @Post()
   @UseGuards(RolesGuard)

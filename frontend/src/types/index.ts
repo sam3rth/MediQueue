@@ -78,6 +78,22 @@ export interface DoctorInfo {
   role: Role;
 }
 
+export interface QueueSession {
+  id: string;
+  date: string; // YYYY-MM-DD
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PatientSearchResult {
+  id: string;
+  name: string;
+  phone: string | null;
+  age: number | null;
+  gender: Gender | null;
+  lastVisit: string | null; // YYYY-MM-DD
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   statusCode: number;

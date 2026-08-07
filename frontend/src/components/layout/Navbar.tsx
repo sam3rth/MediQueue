@@ -19,14 +19,19 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="relative">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
-              </div>
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-slate-900 animate-pulse" />
-            </div>
+            {/* Plus sign logo */}
+            <svg className="w-6 h-6" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="mq-plus-g" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#1555a0" />
+                  <stop offset="100%" stopColor="#0eb5a0" />
+                </linearGradient>
+              </defs>
+              {/* Vertical bar of plus */}
+              <line x1="18" y1="5" x2="18" y2="31" stroke="url(#mq-plus-g)" strokeWidth="11" strokeLinecap="round" />
+              {/* Horizontal bar of plus */}
+              <line x1="5" y1="18" x2="31" y2="18" stroke="url(#mq-plus-g)" strokeWidth="11" strokeLinecap="round" />
+            </svg>
             <span className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
               MediQueue
             </span>
@@ -51,16 +56,18 @@ export default function Navbar() {
                     </svg>
                   </Link>
                 )}
-                <span className="text-slate-300 text-sm font-medium">{user.username}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                    user.role === Role.DOCTOR
-                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                      : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
-                  }`}
-                >
-                  {user.role === Role.DOCTOR ? 'Doctor' : 'Compounder'}
-                </span>
+                {user.role === Role.DOCTOR ? (
+                  <span className="text-slate-200 text-sm font-semibold">
+                    Dr. {user.username.charAt(0).toUpperCase() + user.username.slice(1)}
+                  </span>
+                ) : (
+                  <>
+                    <span className="text-slate-300 text-sm font-medium">{user.username}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                      Compounder
+                    </span>
+                  </>
+                )}
               </div>
               <button
                 onClick={() => logout()}
