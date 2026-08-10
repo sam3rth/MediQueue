@@ -76,9 +76,10 @@ model QueueCounter {
 model Queue {
   id          String       @id @default(cuid())
   queueNumber Int?
-  sortOrder   Float        @default(0)
-  isEmergency Boolean      @default(false)
-  patientId   String
+  sortOrder    Float        @default(0)
+  isEmergency  Boolean      @default(false)
+  isReAdmitted Boolean      @default(false)
+  patientId    String
   patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
   status      QueueStatus  @default(WAITING)
   sessionId   String

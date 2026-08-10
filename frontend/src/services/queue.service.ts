@@ -60,14 +60,4 @@ export const queueService = {
   async removeFromQueue(id: string): Promise<void> {
     await api.delete(`/queue/${id}`);
   },
-
-  async requestReset(): Promise<{ resetId: string; code: string }> {
-    const { data } = await api.post<ApiResponse<{ resetId: string; code: string }>>('/queue/request-reset');
-    return data.data;
-  },
-
-  async confirmReset(resetId: string, code: string): Promise<{ message: string; sessionId: string }> {
-    const { data } = await api.post<ApiResponse<{ message: string; sessionId: string }>>('/queue/confirm-reset', { resetId, code });
-    return data.data;
-  },
 };

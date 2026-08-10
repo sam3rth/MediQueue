@@ -79,7 +79,26 @@ export function useQueue(options: UseQueueOptions = {}) {
   const reorderMutation = useMutation({
     mutationFn: ({ entryId, newSortOrder }: { entryId: string; newSortOrder: number }) =>
       queueService.reorderQueue(entryId, newSortOrder),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
+    onMutate: async ({ entryId, newSortOrder }) => {
+      await queryClient.cancelQueries({ queryKey: ['queue'] });
+      const previousQueue = queryClient.getQueryData<QueueEntry[]>(['queue']);
+      if (previousQueue) {
+        const updated = previousQueue.map((item) =>
+          item.id === entryId ? { ...item, sortOrder: newSortOrder } : item
+        );
+        updated.sort((a, b) => a.sortOrder - b.sortOrder);
+        queryClient.setQueryData(['queue'], updated);
+      }
+      return { previousQueue };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousQueue) {
+        queryClient.setQueryData(['queue'], context.previousQueue);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['queue'] });
+    },
   });
 
   const addEmergencyMutation = useMutation({

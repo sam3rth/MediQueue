@@ -86,35 +86,35 @@ function ConfirmDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
-        <h3 className="text-lg font-bold text-white">{title}</h3>
-        <p className="text-slate-300 text-sm leading-relaxed">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm p-4 animate-fade-in">
+      <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4 transition-colors duration-200">
+        <h3 className="text-lg font-bold text-slate-950 dark:text-white">{title}</h3>
+        <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">
           {message}
           {highlightedText && (
-            <span className="text-white font-semibold block mt-1 font-mono bg-slate-800 px-2 py-1 rounded text-sm">
+            <span className="text-slate-950 dark:text-white font-bold block mt-1 font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded text-sm border border-slate-300 dark:border-slate-700">
               {highlightedText}
             </span>
           )}
         </p>
         {error && (
-          <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-            <XIcon className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <p className="text-red-400 text-xs">{error}</p>
+          <div className="flex items-center gap-2 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg px-3 py-2">
+            <XIcon className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
+            <p className="text-red-600 dark:text-red-400 text-xs font-bold">{error}</p>
           </div>
         )}
         <div className="flex gap-3 pt-1">
           <button
             onClick={onCancel}
             disabled={loading}
-            className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-50 text-slate-800 dark:text-white text-sm font-bold rounded-xl transition-colors border border-slate-300 dark:border-transparent"
           >
             Cancel
           </button>
           <button
             onClick={handleConfirm}
             disabled={loading}
-            className={`flex-1 py-2.5 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 ${
+            className={`flex-1 py-2.5 text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50 shadow-sm ${
               confirmClass || 'bg-cyan-600 hover:bg-cyan-500'
             }`}
           >
@@ -130,9 +130,9 @@ function ConfirmDialog({
 
 function SectionSkeleton() {
   return (
-    <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 animate-pulse space-y-4">
-      <div className="h-3 bg-slate-700 rounded w-1/4" />
-      <div className="h-8 bg-slate-700/60 rounded-xl w-1/2" />
+    <div className="bg-white dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700/50 rounded-2xl p-6 animate-pulse space-y-4 shadow-sm">
+      <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/4" />
+      <div className="h-8 bg-slate-200 dark:bg-slate-700/60 rounded-xl w-1/2" />
     </div>
   );
 }
@@ -219,7 +219,6 @@ export default function CompoundManagement() {
   // ── Doctor name handlers ─────────────────────────────────────────────────
 
   const startEditName = () => {
-    // Strip "Dr. " prefix for editing convenience
     const stripped = rawDisplayName.startsWith('Dr. ')
       ? rawDisplayName.slice(4)
       : rawDisplayName.startsWith('Dr.')
@@ -391,22 +390,22 @@ export default function CompoundManagement() {
 
         {/* Global success toast */}
         {globalSuccess && (
-          <div className="flex items-center gap-2.5 bg-green-500/10 border border-green-500/25 text-green-400 rounded-xl px-4 py-3 text-sm animate-fade-in">
-            <CheckIcon className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2.5 bg-emerald-50 dark:bg-green-500/10 border border-emerald-300 dark:border-green-500/25 text-emerald-900 dark:text-green-400 rounded-xl px-4 py-3 text-sm font-bold animate-fade-in shadow-xs">
+            <CheckIcon className="w-4 h-4 shrink-0 text-emerald-700 dark:text-green-400" />
             {globalSuccess}
           </div>
         )}
 
         {/* ── Section 1: Doctor Information ─────────────────────────────── */}
-        <section className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 shadow-xl">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-5">
+        <section className="bg-white dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm dark:shadow-xl transition-colors duration-200">
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider mb-4">
             Doctor Information
           </p>
 
           <div className="flex items-center gap-3 min-h-[2.75rem]">
             {isEditingName ? (
               <div className="flex items-center gap-2 flex-1">
-                <span className="text-white font-bold text-2xl shrink-0">Dr.</span>
+                <span className="text-slate-950 dark:text-white font-black text-2xl shrink-0">Dr.</span>
                 <input
                   autoFocus
                   type="text"
@@ -417,45 +416,44 @@ export default function CompoundManagement() {
                     if (e.key === 'Escape') setIsEditingName(false);
                   }}
                   placeholder="Your name"
-                  className="flex-1 min-w-0 px-3 py-2 bg-slate-900 border border-cyan-500/50 rounded-lg text-white text-xl font-bold placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 transition-all"
+                  className="flex-1 min-w-0 px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border-2 border-cyan-600 dark:border-cyan-500/50 rounded-xl text-slate-950 dark:text-white text-xl font-extrabold placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 transition-all"
                 />
-                <button onClick={handleSaveName} title="Save" className="p-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors shrink-0">
+                <button onClick={handleSaveName} title="Save" className="p-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl transition-colors shrink-0 shadow-sm">
                   <CheckIcon />
                 </button>
-                <button onClick={() => setIsEditingName(false)} title="Cancel" className="p-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors shrink-0">
+                <button onClick={() => setIsEditingName(false)} title="Cancel" className="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl transition-colors shrink-0 border border-slate-300 dark:border-transparent">
                   <XIcon />
                 </button>
               </div>
             ) : (
-              <>
-                <h2 className="text-2xl font-bold text-white flex-1">{displayedDrName}</h2>
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">{displayedDrName}</h2>
                 <button
                   onClick={startEditName}
                   title="Edit display name"
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors shrink-0"
+                  className="p-1.5 text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700 rounded-lg transition-colors shrink-0"
                 >
-                  <PencilIcon />
+                  <PencilIcon className="w-4 h-4" />
                 </button>
-              </>
+              </div>
             )}
           </div>
-          <p className="text-slate-600 text-xs mt-2.5">Click the pencil to edit your display name.</p>
         </section>
 
         {/* ── Section 2: Compounder Management ──────────────────────────── */}
-        <section className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 shadow-xl">
+        <section className="bg-white dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm dark:shadow-xl transition-colors duration-200">
           <div className="flex items-center justify-between mb-5">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider">
               Compounder Management
             </p>
-            <span className="text-xs font-medium text-slate-500 bg-slate-700/50 border border-slate-700 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-700 px-2.5 py-1 rounded-full">
               {compounders.length} / {MAX_COMPOUNDERS}
             </span>
           </div>
 
           {/* Compounder list */}
           {compounders.length === 0 ? (
-            <p className="text-slate-500 text-sm text-center py-8">No compounders found.</p>
+            <p className="text-slate-600 dark:text-slate-500 text-sm text-center py-8 font-medium">No compounders found.</p>
           ) : (
             <div className="space-y-3 mb-5">
               {compounders.map((comp, index) => {
@@ -469,18 +467,18 @@ export default function CompoundManagement() {
                     key={comp.id}
                     className={`border rounded-xl p-4 transition-all ${
                       isEditingThis
-                        ? 'border-cyan-500/40 bg-slate-800/80 shadow-lg shadow-cyan-500/5'
-                        : 'border-slate-700/60 bg-slate-900/40 hover:border-slate-600/60'
+                        ? 'border-cyan-500 dark:border-cyan-500/40 bg-cyan-50/50 dark:bg-slate-800/80 shadow-md shadow-cyan-100 dark:shadow-cyan-500/5'
+                        : 'border-slate-300 dark:border-slate-700/60 bg-slate-50/70 dark:bg-slate-900/40 hover:border-slate-400 dark:hover:border-slate-600/60'
                     }`}
                   >
                     {/* Row header */}
                     <div className="flex items-center justify-between mb-3.5">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/20 flex items-center justify-center shrink-0">
-                          <span className="text-cyan-400 text-xs font-bold">{index + 1}</span>
+                        <div className="w-7 h-7 rounded-full bg-cyan-100 dark:bg-gradient-to-br dark:from-cyan-500/20 dark:to-blue-600/20 border border-cyan-300 dark:border-cyan-500/20 flex items-center justify-center shrink-0">
+                          <span className="text-cyan-900 dark:text-cyan-400 text-xs font-extrabold">{index + 1}</span>
                         </div>
                         {isDefaultComp && (
-                          <span className="text-xs font-medium text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-bold text-cyan-900 dark:text-cyan-400 bg-cyan-100 dark:bg-cyan-500/10 border border-cyan-300 dark:border-cyan-500/20 px-2.5 py-0.5 rounded-full">
                             Default
                           </span>
                         )}
@@ -489,7 +487,7 @@ export default function CompoundManagement() {
                         <button
                           onClick={() => handleDelete(comp)}
                           title={`Delete ${comp.username}`}
-                          className="p-1.5 text-slate-600 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-600 dark:hover:text-red-400 dark:hover:bg-red-500/10 rounded-lg transition-colors"
                         >
                           <TrashIcon />
                         </button>
@@ -501,7 +499,7 @@ export default function CompoundManagement() {
 
                       {/* Username */}
                       <div>
-                        <p className="text-xs text-slate-500 mb-1.5">Username</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-500 mb-1.5 font-bold">Username</p>
                         {isEditingThis && editMode === 'username' ? (
                           <div className="space-y-2">
                             <input
@@ -513,33 +511,33 @@ export default function CompoundManagement() {
                                 if (e.key === 'Enter') handleSaveUsername(comp);
                                 if (e.key === 'Escape') cancelEdit();
                               }}
-                              className="w-full px-3 py-2 bg-slate-950 border border-cyan-500/50 rounded-lg text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                              className="w-full px-3 py-2 bg-white dark:bg-slate-950 border-2 border-cyan-600 dark:border-cyan-500/50 rounded-lg text-slate-950 dark:text-white text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                             />
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleSaveUsername(comp)}
-                                className="flex-1 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium"
+                                className="flex-1 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-bold shadow-xs"
                               >
                                 Save
                               </button>
                               <button
                                 onClick={cancelEdit}
-                                className="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+                                className="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg transition-colors border border-slate-300 dark:border-transparent font-bold"
                               >
                                 Cancel
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-white text-sm font-mono flex-1 min-w-0 truncate">
+                          <div className="flex items-center gap-2">
+                            <span className="text-slate-950 dark:text-white text-sm font-mono font-bold">
                               {comp.username}
                             </span>
                             {!(isEditingThis && editMode === 'password') && (
                               <button
                                 onClick={() => startEditUsername(comp)}
                                 title="Edit username"
-                                className="p-1 text-slate-500 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-md transition-colors shrink-0"
+                                className="p-1 text-slate-500 hover:text-cyan-700 hover:bg-cyan-50 dark:text-slate-500 dark:hover:text-cyan-400 dark:hover:bg-cyan-500/10 rounded-md transition-colors shrink-0"
                               >
                                 <PencilIcon className="w-3.5 h-3.5" />
                               </button>
@@ -550,7 +548,7 @@ export default function CompoundManagement() {
 
                       {/* Password */}
                       <div>
-                        <p className="text-xs text-slate-500 mb-1.5">Password</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-500 mb-1.5 font-bold">Password</p>
                         {isEditingThis && editMode === 'password' ? (
                           <div className="space-y-2">
                             <input
@@ -560,32 +558,32 @@ export default function CompoundManagement() {
                               onChange={(e) => { setEditInput(e.target.value); setEditError(''); }}
                               onKeyDown={(e) => { if (e.key === 'Escape') cancelEdit(); }}
                               placeholder="New password (min 6 chars)"
-                              className="w-full px-3 py-2 bg-slate-950 border border-cyan-500/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-600"
+                              className="w-full px-3 py-2 bg-white dark:bg-slate-950 border-2 border-cyan-600 dark:border-cyan-500/50 rounded-lg text-slate-950 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-400 dark:placeholder-slate-600 font-bold"
                             />
                             {editError && (
-                              <p className="text-red-400 text-xs">{editError}</p>
+                              <p className="text-red-600 dark:text-red-400 text-xs font-bold">{editError}</p>
                             )}
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleSavePassword(comp)}
-                                className="flex-1 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium"
+                                className="flex-1 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-bold shadow-xs"
                               >
                                 Save
                               </button>
                               <button
                                 onClick={cancelEdit}
-                                className="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+                                className="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg transition-colors border border-slate-300 dark:border-transparent font-bold"
                               >
                                 Cancel
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-slate-300 text-sm font-mono flex-1 tracking-widest">
+                          <div className="flex items-center gap-2">
+                            <span className="text-slate-950 dark:text-slate-200 text-sm font-mono tracking-widest font-extrabold">
                               {isPasswordVisible && knownPwd ? knownPwd : '••••••'}
                             </span>
-                            {/* Eye toggle */}
+                            {/* Eye toggle right next to password text */}
                             <button
                               onClick={() => knownPwd && toggleVisible(comp.id)}
                               title={
@@ -597,8 +595,8 @@ export default function CompoundManagement() {
                               }
                               className={`p-1 rounded-md transition-colors shrink-0 ${
                                 knownPwd
-                                  ? 'text-slate-400 hover:text-white hover:bg-slate-700 cursor-pointer'
-                                  : 'text-slate-700 cursor-default'
+                                  ? 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer'
+                                  : 'text-slate-300 dark:text-slate-700 cursor-default'
                               }`}
                             >
                               {isPasswordVisible ? (
@@ -607,12 +605,12 @@ export default function CompoundManagement() {
                                 <EyeIcon className="w-3.5 h-3.5" />
                               )}
                             </button>
-                            {/* Change password pencil */}
+                            {/* Change password pencil right next to eye icon */}
                             {!(isEditingThis && editMode === 'username') && (
                               <button
                                 onClick={() => startEditPassword(comp)}
                                 title="Change password"
-                                className="p-1 text-slate-500 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-md transition-colors shrink-0"
+                                className="p-1 text-slate-500 hover:text-cyan-700 hover:bg-cyan-50 dark:text-slate-500 dark:hover:text-cyan-400 dark:hover:bg-cyan-500/10 rounded-md transition-colors shrink-0"
                               >
                                 <PencilIcon className="w-3.5 h-3.5" />
                               </button>
@@ -629,58 +627,58 @@ export default function CompoundManagement() {
 
           {/* Add Compounder */}
           {showAddForm ? (
-            <div className="border border-cyan-500/30 bg-slate-900/60 rounded-xl p-5 space-y-4">
+            <div className="border-2 border-cyan-500/40 dark:border-cyan-500/30 bg-slate-50/80 dark:bg-slate-900/60 rounded-xl p-5 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-white">New Compounder</p>
+                <p className="text-sm font-bold text-slate-950 dark:text-white">New Compounder</p>
                 <button
                   onClick={resetAddForm}
-                  className="p-1 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+                  className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700 rounded-lg transition-colors"
                 >
                   <XIcon />
                 </button>
               </div>
 
               {/* Auto-generated username preview */}
-              <div className="bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5">
-                <p className="text-xs text-slate-500 mb-0.5">Username (auto-generated)</p>
-                <p className="text-cyan-400 font-mono text-sm font-semibold">{nextCompounderUsername}</p>
+              <div className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-4 py-2.5">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mb-0.5 font-bold">Username (auto-generated)</p>
+                <p className="text-cyan-800 dark:text-cyan-400 font-mono text-sm font-extrabold">{nextCompounderUsername}</p>
               </div>
 
               {/* Password fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1.5">Password</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-400 mb-1.5">Password</label>
                   <div className="relative">
                     <input
                       type={showAddPwd ? 'text' : 'password'}
                       value={addPassword}
                       onChange={(e) => { setAddPassword(e.target.value); setAddError(''); }}
                       placeholder="Min 6 characters"
-                      className="w-full px-3 py-2 pr-9 bg-slate-950 border border-slate-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-600 transition-all"
+                      className="w-full px-3 py-2 pr-9 bg-white dark:bg-slate-950 border border-slate-400/80 dark:border-slate-600 rounded-lg text-slate-950 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-400 dark:placeholder-slate-600 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowAddPwd((p) => !p)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white transition-colors"
                     >
                       {showAddPwd ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1.5">Confirm Password</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-400 mb-1.5">Confirm Password</label>
                   <div className="relative">
                     <input
                       type={showAddConfirmPwd ? 'text' : 'password'}
                       value={addConfirm}
                       onChange={(e) => { setAddConfirm(e.target.value); setAddError(''); }}
                       placeholder="Repeat password"
-                      className="w-full px-3 py-2 pr-9 bg-slate-950 border border-slate-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-600 transition-all"
+                      className="w-full px-3 py-2 pr-9 bg-white dark:bg-slate-950 border border-slate-400/80 dark:border-slate-600 rounded-lg text-slate-950 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500/30 placeholder-slate-400 dark:placeholder-slate-600 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowAddConfirmPwd((p) => !p)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white transition-colors"
                     >
                       {showAddConfirmPwd ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                     </button>
@@ -689,23 +687,23 @@ export default function CompoundManagement() {
               </div>
 
               {addError && (
-                <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-                  <XIcon className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                  <p className="text-red-400 text-xs">{addError}</p>
+                <div className="flex items-center gap-2 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg px-3 py-2">
+                  <XIcon className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
+                  <p className="text-red-600 dark:text-red-400 text-xs font-bold">{addError}</p>
                 </div>
               )}
 
               <div className="flex gap-3">
                 <button
                   onClick={resetAddForm}
-                  className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm rounded-lg transition-colors"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white text-sm font-bold rounded-lg transition-colors border border-slate-300 dark:border-transparent"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleAddCompounder}
                   disabled={addLoading}
-                  className="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+                  className="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors shadow-sm"
                 >
                   {addLoading ? 'Creating…' : 'Create Compounder'}
                 </button>
@@ -717,17 +715,17 @@ export default function CompoundManagement() {
                 id="add-compounder-btn"
                 onClick={() => !atMax && setShowAddForm(true)}
                 disabled={atMax}
-                className={`w-full py-3 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2 ${
+                className={`w-full py-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 ${
                   atMax
-                    ? 'border-slate-700/40 bg-slate-800/20 text-slate-600 cursor-not-allowed'
-                    : 'border-dashed border-slate-600 bg-slate-800/20 hover:bg-slate-700/30 hover:border-slate-500 text-slate-300 hover:text-white'
+                    ? 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700/40 dark:bg-slate-800/20 dark:text-slate-600 cursor-not-allowed'
+                    : 'border-dashed border-slate-400 bg-white hover:bg-slate-100 hover:border-slate-500 text-slate-900 dark:border-slate-600 dark:bg-slate-800/20 dark:hover:bg-slate-700/30 dark:hover:border-slate-500 dark:text-slate-300 dark:hover:text-white shadow-xs'
                 }`}
               >
                 <PlusIcon className="w-4 h-4" />
                 Add Compounder
               </button>
               {atMax && (
-                <p className="text-center text-slate-600 text-xs mt-2">
+                <p className="text-center text-slate-600 dark:text-slate-600 text-xs mt-2 font-bold">
                   Maximum of {MAX_COMPOUNDERS} compounders can be created for one doctor.
                 </p>
               )}

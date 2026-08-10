@@ -85,9 +85,19 @@ export class QueueController {
     return { data: entry, message: 'Emergency patient added to queue' };
   }
 
+  @Patch('reorder')
+  @UseGuards(RolesGuard)
+  @Roles(Role.COMPOUNDER, Role.DOCTOR)
+  @HttpCode(HttpStatus.OK)
+  async reorderQueuePatch(@CurrentUser() user: any, @Body() dto: ReorderQueueDto) {
+    const doctorId = getEffectiveDoctorId(user);
+    const entry = await this.queueService.reorderEntry(dto, doctorId);
+    return { data: entry, message: 'Queue reordered' };
+  }
+
   @Post('reorder')
   @UseGuards(RolesGuard)
-  @Roles(Role.COMPOUNDER)
+  @Roles(Role.COMPOUNDER, Role.DOCTOR)
   @HttpCode(HttpStatus.OK)
   async reorderQueue(@CurrentUser() user: any, @Body() dto: ReorderQueueDto) {
     const doctorId = getEffectiveDoctorId(user);

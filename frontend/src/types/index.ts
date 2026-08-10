@@ -39,6 +39,7 @@ export interface QueueEntry {
   queueNumber: number | null;
   sortOrder: number;
   isEmergency: boolean;
+  isReAdmitted?: boolean;
   patientId: string;
   patient: Patient;
   status: QueueStatus;

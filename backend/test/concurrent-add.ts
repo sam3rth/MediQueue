@@ -31,10 +31,13 @@ async function testConcurrency() {
     });
   }
 
+  const doctor = await prisma.user.findFirst({ where: { role: 'DOCTOR' } });
+  const doctorId = doctor?.id || patient.doctorId || 'doc_test';
+
   // 2. Perform 15 concurrent additions to the queue
   console.log('⚡ Triggering 15 concurrent addToQueue requests...');
   const promises = Array.from({ length: 15 }).map(() =>
-    queueService.addToQueue({ patientId: patient.id })
+    queueService.addToQueue({ patientId: patient.id }, doctorId)
   );
 
   try {

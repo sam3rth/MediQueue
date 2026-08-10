@@ -125,25 +125,77 @@ export class QueueService {
   // ── Purge ───────────────────────────────────────────────────────────────────
 
   /**
-   * Deletes all sessions (and their entries via cascade) older than MAX_RETAINED_DAYS.
-   * Called automatically on getSessions() so cleanup happens on each dashboard load.
+   * 1. Deletes QueueSessions (+ their Queue entries via cascade) older than MAX_RETAINED_DAYS.
+   * 2. Then deletes Patient profiles belonging to this doctor that have zero remaining
+   *    queue entries — meaning their last visit was in a now-deleted session.
+   *
+   * Called automatically (non-blocking) on getSessions() at each dashboard load.
    */
   async purgeOldSessions(doctorId: string): Promise<void> {
     const cutoff = getCutoffDate();
+
+    // Step 1: delete old sessions (cascade removes their Queue rows too)
     try {
-      const deleted = await this.prisma.queueSession.deleteMany({
+      const deletedSessions = await this.prisma.queueSession.deleteMany({
         where: {
           doctorId,
           date: { not: null, lt: cutoff },
         },
       });
-      if (deleted.count > 0) {
+      if (deletedSessions.count > 0) {
         this.logger.log(
-          `Purged ${deleted.count} old session(s) for doctor ${doctorId} (cutoff: ${cutoff})`,
+          `Purged ${deletedSessions.count} old session(s) for doctor ${doctorId} (cutoff: ${cutoff})`,
         );
       }
     } catch (err) {
       this.logger.error('Failed to purge old sessions', err);
+      return;
+    }
+
+    // Step 2: delete patients with no remaining queue entries
+    try {
+      const deletedPatients = await this.prisma.patient.deleteMany({
+        where: {
+          doctorId,
+          queues: { none: {} },
+        },
+      });
+      if (deletedPatients.count > 0) {
+        this.logger.log(
+          `Purged ${deletedPatients.count} orphaned patient profile(s) for doctor ${doctorId}`,
+        );
+      }
+    } catch (err) {
+      this.logger.error('Failed to purge orphaned patients', err);
+    }
+  }
+
+  /**
+   * Automatically marks any remaining WAITING or CALLED patients from past days as ABSENT.
+   * When transitioning to a new day, past waiting entries become ABSENT.
+   */
+  async markPastWaitingPatientsAsAbsent(doctorId: string): Promise<void> {
+    const today = getTodayDate();
+    try {
+      const result = await this.prisma.queue.updateMany({
+        where: {
+          session: {
+            doctorId,
+            date: { not: null, lt: today },
+          },
+          status: { in: [QueueStatus.WAITING, QueueStatus.CALLED] },
+        },
+        data: {
+          status: QueueStatus.ABSENT,
+        },
+      });
+      if (result.count > 0) {
+        this.logger.log(
+          `Marked ${result.count} leftover patient(s) from previous days as ABSENT for doctor ${doctorId}`,
+        );
+      }
+    } catch (err) {
+      this.logger.error('Failed to mark past waiting patients as absent', err);
     }
   }
 
@@ -151,11 +203,14 @@ export class QueueService {
 
   /**
    * Returns up to 7 sessions (today + up to 6 previous days), newest first.
-   * Also triggers purge of sessions older than the retention window.
+   * Also triggers purge of sessions older than the retention window and marks past waiting patients absent.
    */
   async getSessions(doctorId: string) {
     // Run purge in background (non-blocking for the response)
     this.purgeOldSessions(doctorId).catch(() => {});
+
+    // Automatically transition leftover waiting patients from past days to ABSENT
+    await this.markPastWaitingPatientsAsAbsent(doctorId).catch(() => {});
 
     // Ensure today's session exists so it always appears as the first tab
     const today = getTodayDate();
@@ -193,6 +248,20 @@ export class QueueService {
       where: { id: sessionId, doctorId },
     });
     if (!session) throw new NotFoundException('Session not found');
+
+    // If viewing a historical session, ensure past waiting patients are marked ABSENT
+    const today = getTodayDate();
+    if (session.date && session.date < today) {
+      await this.prisma.queue.updateMany({
+        where: {
+          sessionId: session.id,
+          status: { in: [QueueStatus.WAITING, QueueStatus.CALLED] },
+        },
+        data: {
+          status: QueueStatus.ABSENT,
+        },
+      });
+    }
 
     return this.prisma.queue.findMany({
       where: { sessionId: session.id },
@@ -306,54 +375,36 @@ export class QueueService {
   }
 
   private async calculateEmergencySortOrder(sessionId: string): Promise<number> {
-    const allEntries = await this.prisma.queue.findMany({
-      where: { sessionId },
+    const waitingEntries = await this.prisma.queue.findMany({
+      where: { sessionId, status: QueueStatus.WAITING },
       orderBy: { sortOrder: 'asc' },
     });
 
-    const calledEntry = allEntries.find((e) => e.status === QueueStatus.CALLED);
-
-    if (!calledEntry) {
-      const waitingEntries = allEntries.filter((e) => e.status === QueueStatus.WAITING);
-      if (waitingEntries.length === 0) return 1000;
-
-      const frontEmergencies: typeof waitingEntries = [];
-      for (const entry of waitingEntries) {
-        if (entry.isEmergency) frontEmergencies.push(entry);
-        else break;
+    // If there are 2 or more waiting patients, insert below the 2nd waiting patient
+    if (waitingEntries.length >= 2) {
+      const secondWaiting = waitingEntries[1];
+      const thirdWaiting = waitingEntries[2];
+      if (thirdWaiting) {
+        return (secondWaiting.sortOrder + thirdWaiting.sortOrder) / 2;
       }
-
-      if (frontEmergencies.length > 0) {
-        const lastEmergency = frontEmergencies[frontEmergencies.length - 1];
-        const nextNormalIdx = allEntries.indexOf(lastEmergency) + 1;
-        const nextEntry = allEntries[nextNormalIdx];
-        if (nextEntry) return (lastEmergency.sortOrder + nextEntry.sortOrder) / 2;
-        return lastEmergency.sortOrder + 500;
-      }
-
-      return waitingEntries[0].sortOrder / 2;
+      return secondWaiting.sortOrder + 1000;
     }
 
-    const calledIdx = allEntries.indexOf(calledEntry);
-    const afterCalled = allEntries.slice(calledIdx + 1);
-
-    const emergencyBlock: typeof afterCalled = [];
-    for (const entry of afterCalled) {
-      if (entry.isEmergency && entry.status === QueueStatus.WAITING) emergencyBlock.push(entry);
-      else break;
+    // If there is only 1 waiting patient, insert below that 1 waiting patient
+    if (waitingEntries.length === 1) {
+      return waitingEntries[0].sortOrder + 1000;
     }
 
-    if (emergencyBlock.length > 0) {
-      const lastEmergency = emergencyBlock[emergencyBlock.length - 1];
-      const lastEmergencyIdx = allEntries.indexOf(lastEmergency);
-      const nextEntry = allEntries[lastEmergencyIdx + 1];
-      if (nextEntry) return (lastEmergency.sortOrder + nextEntry.sortOrder) / 2;
-      return lastEmergency.sortOrder + 500;
+    // If there are 0 waiting patients, check if there is a CALLED patient
+    const calledEntry = await this.prisma.queue.findFirst({
+      where: { sessionId, status: QueueStatus.CALLED },
+    });
+
+    if (calledEntry) {
+      return calledEntry.sortOrder + 1000;
     }
 
-    const firstAfterCalled = afterCalled[0];
-    if (firstAfterCalled) return (calledEntry.sortOrder + firstAfterCalled.sortOrder) / 2;
-    return calledEntry.sortOrder + 500;
+    return 1000;
   }
 
   async reorderEntry(dto: ReorderQueueDto, doctorId: string) {
@@ -409,9 +460,27 @@ export class QueueService {
     });
     if (!existing) throw new NotFoundException('Queue entry not found in today\'s session');
 
+    // If a patient is currently CALLED, prevent marking as absent
+    if (existing.status === QueueStatus.CALLED && dto.status === QueueStatus.ABSENT) {
+      throw new BadRequestException('Cannot mark a currently called patient as absent');
+    }
+
+    let updateData: any = { ...dto };
+
+    // Re-admitting an ABSENT patient back to WAITING
+    if (existing.status === QueueStatus.ABSENT && dto.status === QueueStatus.WAITING) {
+      const sortOrder = await this.calculateEmergencySortOrder(session.id);
+      updateData = {
+        status: QueueStatus.WAITING,
+        isReAdmitted: true,
+        queueNumber: null,
+        sortOrder,
+      };
+    }
+
     const entry = await this.prisma.queue.update({
       where: { id },
-      data: dto,
+      data: updateData,
       include: { patient: true },
     });
 
@@ -431,6 +500,10 @@ export class QueueService {
     });
     if (!existing) throw new NotFoundException('Queue entry not found in today\'s session');
 
+    if (existing.status === QueueStatus.CALLED) {
+      throw new BadRequestException('Cannot delete a patient who is currently being served');
+    }
+
     await this.prisma.queue.delete({ where: { id } });
     this.queueGateway.emitQueueUpdated(doctorId);
     return { message: 'Removed from queue' };
@@ -438,6 +511,18 @@ export class QueueService {
 
   async callNext(doctorId: string) {
     const session = await this.getOrCreateSessionForDate(doctorId, getTodayDate());
+
+    // Check if there is already a patient currently CALLED (being served)
+    const currentServing = await this.prisma.queue.findFirst({
+      where: { sessionId: session.id, status: QueueStatus.CALLED },
+    });
+
+    if (currentServing) {
+      throw new BadRequestException(
+        'A patient is currently being served. Please mark them as completed before calling the next patient.'
+      );
+    }
+
     const nextPatient = await this.prisma.queue.findFirst({
       where: { sessionId: session.id, status: QueueStatus.WAITING },
       orderBy: { sortOrder: 'asc' },
